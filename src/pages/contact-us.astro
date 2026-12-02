@@ -1,0 +1,105 @@
+---
+import { Clock3, Mail, MapPin, MessageCircle, Phone } from '@lucide/astro';
+import ActionLink from '../components/ActionLink.astro';
+import { business } from '../lib/site';
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+const crumbs = [{ label: 'Contact' }];
+const description = 'Contact Reliable Marine, an authorized Suzuki outboard dealer at 13145 SW 122nd Ave, Miami. Call (305) 234-1960 for repower, service or parts.';
+const services = ['Repower', 'Outboard Sales', 'Repair', 'Maintenance', 'Diagnostics', 'OEM Parts', 'Other'];
+---
+<Layout title="Contact Our Suzuki Shop in Miami" {description} {crumbs} image="/images/contact.webp" imageAlt="Center console underway along the Miami waterfront">
+  <Hero label="13145 SW 122nd Ave · Miami, FL" title="Let’s talk boats"
+    description="Tell us what you run and what you need. We’ll help you find the next step for your Suzuki."
+    image="/images/contact.webp" imageAlt="Center console underway along the Miami waterfront"
+    primary={{ label: 'Start an inquiry', href: '#inquiry' }} secondary={{ label: 'Shop details', href: '#visit' }} />
+  <Breadcrumbs items={crumbs} />
+  <section class="section wrap contact-grid">
+    <div class="shop-info" id="visit" data-reveal>
+      <p class="kicker"><span class="signal"></span> Reliable Marine Service</p>
+      <h2 class="section-title">Visit the <em>shop.</em></h2>
+      <div class="contact-detail"><MapPin size={22} /><div><strong>Miami shop</strong><p>{business.street}<br />{business.locality}</p><ActionLink href={business.directions} variant="text">Get directions</ActionLink></div></div>
+      <div class="contact-detail"><Clock3 size={22} /><div><strong>Shop hours</strong><p>{business.hours} Eastern</p></div></div>
+      <div class="contact-detail"><Phone size={21} /><div><strong>Call the shop</strong><p><a href={`tel:${business.tel}`}>{business.phone}</a></p></div></div>
+      <div class="contact-detail"><Mail size={22} /><div><strong>Email us</strong><p><a href={`mailto:${business.email}`}>{business.email}</a></p></div></div>
+      <p class="contact-note">Bringing a boat? Call ahead so we can plan for your trailer and the work you need. Hablamos español.</p>
+    </div>
+    <div class="inquiry-panel" id="inquiry" data-reveal>
+      <p class="kicker"><span class="signal"></span> Sales · Repowers · Service</p>
+      <h2>Start an inquiry</h2>
+      <p>Send the details in WhatsApp or your email app. You’ll review and send the message there.</p>
+      <form data-inquiry data-whatsapp={business.whatsapp} data-email={business.email} hidden>
+        <div class="form-row">
+          <label for="name">Your name <input id="name" name="name" autocomplete="name" maxlength="100" required /></label>
+          <label for="service">What do you need?
+            <select id="service" name="service" required><option value="">Choose a service</option>{services.map((service) => <option>{service}</option>)}</select>
+          </label>
+        </div>
+        <label for="model">Outboard model <span>(optional)</span> <input id="model" name="model" maxlength="100" placeholder="e.g. Suzuki DF200A" /></label>
+        <label for="details">Tell us about your boat <textarea id="details" name="details" rows="4" maxlength="1200" required placeholder="Boat make and year, engine hours, location or symptoms"></textarea></label>
+        <div class="form-actions">
+          <button type="submit" class="button button-primary" value="whatsapp">Open in WhatsApp <MessageCircle size={18} /></button>
+          <button type="submit" class="button button-outline" value="email">Open in email <Mail size={18} /></button>
+        </div>
+      </form>
+      <p class="contact-alts"><a href={business.whatsapp}>Open a direct WhatsApp chat</a> · <a href="/privacy-policy/">Privacy policy</a></p>
+    </div>
+  </section>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-inquiry]');
+  if (form) {
+    const params = new URLSearchParams(location.search);
+    const service = form.querySelector<HTMLSelectElement>('[name=service]');
+    const model = form.querySelector<HTMLInputElement>('[name=model]');
+    const selected = params.get('service');
+    if (service && selected && Array.from(service.options).some((option) => option.value === selected)) service.value = selected;
+    if (model) model.value = (params.get('model') ?? '').slice(0, model.maxLength);
+    form.hidden = false;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const type = String(fields.get('service') ?? '');
+      const engine = String(fields.get('model') ?? '').trim();
+      const text = [
+        'Hi Reliable Marine, I’d like to ask about a Suzuki outboard.',
+        `Name: ${fields.get('name')}`,
+        `Service: ${type}`,
+        engine ? `Outboard: ${engine}` : '',
+        `Details: ${fields.get('details')}`,
+      ].filter(Boolean).join('\n');
+      if (event.submitter instanceof HTMLButtonElement && event.submitter.value === 'email') {
+        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(`Suzuki inquiry: ${type}`)}&body=${encodeURIComponent(text)}`;
+      } else {
+        location.href = `${form.dataset.whatsapp}?text=${encodeURIComponent(text)}`;
+      }
+    });
+  }
+</script>
+<style>
+  .contact-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr); align-items: start; gap: clamp(30px, 7vw, 105px); }
+  .shop-info .section-title { font-size: clamp(58px, 7vw, 106px); margin-bottom: 23px; }
+  .contact-detail { display: flex; align-items: start; gap: 14px; border-top: 1px solid var(--line); padding-block: 12px; }
+  .contact-detail svg { margin-top: 3px; color: var(--orange-ink); }
+  .contact-detail p, .contact-note { color: var(--muted); overflow-wrap: anywhere; }
+  .contact-detail a:hover { text-decoration: underline; }
+  .contact-note { font-size: .85rem; margin-top: 10px; }
+  .inquiry-panel { color: var(--white); background: var(--navy); border-top: 4px solid var(--orange); border-radius: var(--radius-stage); padding: clamp(19px, 4vw, 53px); }
+  .inquiry-panel h2 { font-size: clamp(43px, 5vw, 75px); text-transform: uppercase; margin-bottom: 13px; }
+  .inquiry-panel > p:not(.kicker) { color: #c6d3de; }
+  form, .form-row { display: grid; gap: 13px; }
+  form { margin-top: 22px; }
+  .form-row { grid-template-columns: 1fr 1fr; }
+  label { display: block; font-size: .86rem; font-weight: 800; min-width: 0; }
+  label span { color: #aebfd1; font-weight: 500; }
+  input, select, textarea { width: 100%; display: block; color: var(--ink); background: var(--white); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 10px; margin-top: 5px; font-weight: 600; min-height: 43px; font-size: 1rem; }
+  textarea { resize: vertical; }
+  .form-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+  .contact-alts { font-size: .77rem; margin-top: 17px; }
+  .contact-alts a { text-decoration: underline; text-underline-offset: 2px; }
+  @media (max-width: 800px) { .contact-grid { grid-template-columns: 1fr; } .inquiry-panel { order: -1; } }
+  @media (max-width: 450px) { .form-row { grid-template-columns: 1fr; } }
+</style>

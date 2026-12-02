@@ -1,0 +1,99 @@
+---
+import { Rss } from '@lucide/astro';
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PostCard from '../components/PostCard.astro';
+import ContactBand from '../components/ContactBand.astro';
+
+const entries = (await getCollection('posts', ({ data }) => !data.draft && !data.canonicalSlug && data.published <= new Date()))
+  .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf());
+const current = entries.filter(({ data }) => !data.archived);
+const archived = entries.filter(({ data }) => data.archived);
+const lead = current.find(({ id }) => id === 'suzuki-outboard-100-hour-service-miami') ?? current[0];
+const stories = current.filter((post) => post.id !== lead?.id);
+const crumbs = [{ label: 'Journal' }];
+const description = 'Browse Reliable Marine’s bilingual boating journal: Suzuki outboard maintenance, repower guides and stories from South Florida.';
+---
+<Layout title="The Journal: Suzuki Outboard & Boating Guides" {description} {crumbs} image="/images/fishing.webp" imageAlt="Angler on a Suzuki-powered boat">
+  <Hero label="The Reliable Marine Journal" title="The logbook" {description}
+    image="/images/fishing.webp" imageAlt="Angler fishing from a boat on the Florida coast"
+    primary={{ label: 'Explore the journal', href: '#journal' }} />
+  <Breadcrumbs items={crumbs} />
+  <section class="section wrap" id="journal">
+    <div class="section-head" data-reveal>
+      <div><p class="kicker"><span class="signal"></span> Field guides · EN / ES</p><h2 class="section-title">From the <em>dock.</em></h2></div>
+      <a class="text-link feed" href="/rss.xml">Subscribe via RSS <Rss size={16} /></a>
+    </div>
+    <div class="journal-filters" data-filters hidden>
+      <label>Language
+        <select data-lang><option value="">All languages</option><option value="en">English</option><option value="es">Español</option></select>
+      </label>
+      <label>Topic
+        <select data-category><option value="">All topics</option>{[...new Set(current.map(({data}) => data.category))].sort().map((category) => <option>{category}</option>)}</select>
+      </label>
+      <span data-count role="status"></span>
+    </div>
+    <div class="journal-grid">
+      {[...(lead ? [lead] : []), ...stories].map((post) => <div class:list={['journal-item', { lead: post.id === lead?.id }]} data-article-lang={post.data.language} data-article-category={post.data.category}>
+        <PostCard post={post} featured={post.id === lead?.id} />
+      </div>)}
+    </div>
+    {archived.length > 0 && <details class="archive" open>
+      <summary>Past offers & archive ({archived.length})</summary>
+      <p>These posts are preserved for reference. Some discuss offers that have ended.</p>
+      <ul>{archived.map(({ id, data }) => <li lang={data.language}><a href={`/${id}/`}>{data.title}</a></li>)}</ul>
+    </details>}
+  </section>
+  <ContactBand />
+</Layout>
+<script>
+  import { gsap } from 'gsap';
+
+  const filters = document.querySelector<HTMLElement>('[data-filters]');
+  const language = document.querySelector<HTMLSelectElement>('[data-lang]');
+  const category = document.querySelector<HTMLSelectElement>('[data-category]');
+  const count = document.querySelector('[data-count]');
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-article-lang]'));
+  if (filters && language && category && count) {
+    const update = () => {
+      let total = 0;
+      for (const card of cards) {
+        card.hidden = !!((language.value && card.dataset.articleLang !== language.value) || (category.value && card.dataset.articleCategory !== category.value));
+        if (!card.hidden) total++;
+      }
+      count.textContent = total === 1 ? '1 article' : `${total} articles`;
+    };
+    filters.hidden = false;
+    filters.addEventListener('change', () => {
+      gsap.killTweensOf(cards);
+      gsap.set(cards, { clearProps: 'opacity,transform' });
+      update();
+      const visible = cards.filter((card) => !card.hidden && card.getBoundingClientRect().top < innerHeight + 60);
+      gsap.from(visible, { y: 17, opacity: .24, duration: .54, stagger: .045, ease: 'power2.out', clearProps: 'opacity,transform' });
+    });
+    update();
+  }
+</script>
+<style>
+  .feed { justify-self: end; }
+  .journal-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; padding: 13px; background: #eeece4; border-radius: var(--radius-card); font-size: .85rem; }
+  .journal-filters label { display: grid; gap: 3px; font-weight: 800; }
+  .journal-filters select { min-height: 42px; padding: 5px 12px; color: var(--ink); background: var(--white); border: 1px solid #a7a8a2; border-radius: var(--radius-sm); }
+  .journal-filters span { margin-left: auto; align-self: center; }
+  .journal-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .journal-item :global(.post-card) { height: 100%; }
+  .lead { grid-column: span 2; grid-row: span 2; }
+  .lead :global(.post-image) { aspect-ratio: 1.42; }
+  .lead :global(h3) { font-size: clamp(34px, 4.7vw, 74px); }
+  .journal-item:not(.lead) :global(h3) { font-size: clamp(24px, 2.2vw, 37px); }
+  .archive { margin-top: 45px; border-top: 1px solid var(--line); padding-top: 17px; }
+  .archive summary { font-weight: 800; cursor: pointer; }
+  .archive p { margin-block: 10px; color: var(--muted); }
+  .archive li { padding-block: 4px; }
+  .archive a:hover { text-decoration: underline; }
+  @media (max-width: 1000px) { .journal-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+  @media (max-width: 700px) { .journal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .lead { grid-row: auto; } .feed { justify-self: start; } }
+  @media (max-width: 485px) { .journal-grid { grid-template-columns: 1fr; } .lead { grid-column: auto; } }
+</style>

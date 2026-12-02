@@ -1,0 +1,120 @@
+---
+import { MapPin } from '@lucide/astro';
+import ActionLink from '../components/ActionLink.astro';
+import { getCollection, render } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ContactBand from '../components/ContactBand.astro';
+import ArticleImage from '../components/ArticleImage.astro';
+import ArticleTable from '../components/ArticleTable.astro';
+import { business, postDate } from '../lib/site';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  const posts = await getCollection('posts', ({ data }) => !data.draft && data.published <= new Date());
+  const engines = await getCollection('engines');
+  const titles = Object.fromEntries([...pages, ...posts, ...engines].map(({ id, data }) => [id, data.title]));
+  Object.assign(titles, { 'suzuki-outboard': 'Suzuki outboard catalog', 'contact-us': 'Contact Reliable Marine' });
+  return [...pages, ...posts, ...engines].map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      related: entry.collection === 'pages' ? entry.data.related.map((id) => ({ id, title: titles[id] })).filter(({ title }) => title) : [],
+      translation: entry.collection === 'posts' ? posts.find(({ id }) => id === entry.data.translation) : undefined,
+    },
+  }));
+}
+
+const { entry, related, translation } = Astro.props;
+const { title, description, image, imageAlt, language } = entry.data;
+const { Content } = await render(entry);
+const spa = language === 'es';
+const page = entry.collection === 'pages' ? entry.data : undefined;
+const post = entry.collection === 'posts' ? entry.data : undefined;
+const engine = entry.collection === 'engines' ? entry.data : undefined;
+const isLegal = page?.kind === 'legal';
+const isService = page?.kind === 'service';
+const archived = post?.archived;
+const archiveNotice = spa
+  ? 'Este artículo puede mencionar promociones o condiciones que ya no están vigentes.'
+  : 'This article may mention past promotions or terms that have changed.';
+const metaDescription = archived
+  ? `${spa ? 'Del archivo de Reliable Marine: ' : 'From the Reliable Marine archive: '}${description}`
+  : description;
+const h1 = page?.headline ?? engine?.model ?? title;
+const parent = post ? { label: spa ? 'Bitácora' : 'Journal', href: '/blog/' } : engine ? { label: 'Suzuki outboards', href: '/suzuki-outboard/' } : undefined;
+const crumbs = [...(parent ? [parent] : []), { label: h1 }];
+const journalLabel = archived ? (spa ? 'Del archivo' : 'From the archive') : (spa ? 'Bitácora' : 'Journal');
+const label = page?.label ?? (post ? `${journalLabel} · ${postDate(post.published, language)}` : `Suzuki Marine · ${engine?.family} · ${engine?.hp} HP`);
+const contact = page?.contact ?? (engine ? 'Outboard Sales' : '');
+const inquiry = contact || engine ? `/contact-us/?${new URLSearchParams({ service: contact, ...(engine ? { model: engine.model } : {}) })}#inquiry` : '/contact-us/#inquiry';
+const alternate = translation ? { language: translation.data.language, href: `/${translation.id}/` }
+  : entry.id === 'outboard-repair-miami' ? { language: 'es', href: '/mecanico-fuera-de-borda-miami/' }
+  : entry.id === 'mecanico-fuera-de-borda-miami' ? { language: 'en', href: '/outboard-repair-miami/' }
+  : undefined;
+const alternates = alternate ? [{ language, href: `/${entry.id}/` }, alternate] : undefined;
+const canonicalPath = post?.canonicalSlug ? `/${post.canonicalSlug}/` : `/${entry.id}/`;
+const url = new URL(canonicalPath, Astro.site).href;
+const provider = { '@id': new URL('/#reliable-marine', Astro.site).href };
+const schema = post ? [{
+  '@type': 'BlogPosting', '@id': `${url}#article`, headline: title, description: metaDescription, inLanguage: language,
+  image: new URL(image, Astro.site).href, datePublished: post.published.toISOString(),
+  dateModified: (post.updated ?? post.published).toISOString(), mainEntityOfPage: url,
+  author: post.author === business.name ? provider : { '@type': 'Person', name: post.author },
+  publisher: provider, articleSection: post.category, keywords: post.tags,
+}] : isService || page?.kind === 'area' ? [{
+  '@type': 'Service', '@id': `${url}#service`, name: title, description, url, provider,
+  areaServed: { '@type': 'Place', name: page?.kind === 'area' ? page.label.split(' · ').at(-1) : 'Miami, Florida' },
+}] : engine ? [{
+  '@type': 'Product', '@id': `${url}#outboard`, name: `Suzuki ${engine.model}`, description, url,
+  brand: { '@type': 'Brand', name: 'Suzuki' }, model: engine.model, image: new URL(image, Astro.site).href,
+  additionalProperty: [{ '@type': 'PropertyValue', name: 'Horsepower', value: engine.hp, unitText: 'hp' }],
+}] : [];
+---
+<Layout {title} description={metaDescription} {image} {imageAlt} {language} {schema} {crumbs} {alternates} {canonicalPath}
+  type={post ? 'article' : 'website'} published={post?.published} updated={post?.updated}>
+  <Hero {label} title={h1} description={archived ? archiveNotice : description} {image} {imageAlt} position={page?.imagePosition}
+    product={!!engine} editorial={!!post} primary={engine || (page && !isLegal) ? { label: engine ? 'Check availability' : spa ? 'Habla con el taller' : 'Talk to the shop', href: inquiry } : undefined} />
+  <Breadcrumbs items={crumbs} {language} />
+  <section class="section wrap content-grid">
+    <article class="prose">
+      {page?.summary && <aside class="summary-box"><p class="kicker">{spa ? 'En resumen' : 'At a glance'}</p><p>{page.summary}</p></aside>}
+      <Content components={{ img: ArticleImage, table: ArticleTable }} />
+      {!!engine?.specs.length && <>
+        <h2>Specifications</h2>
+        <dl class="engine-specs">
+          <div><dt>Horsepower</dt><dd>{engine.hp} hp</dd></div>
+          {engine.specs.map(({ label, value }) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <p>Confirm specifications, transom height and current availability with our Miami shop before ordering.</p>
+      </>}
+    </article>
+    <aside class="side-panel" data-reveal>
+      {post && <>
+        <p class="kicker">{spa ? 'Publicado por' : 'Published by'}</p>
+        <h2>{post.author}</h2>
+        <p><time datetime={post.published.toISOString()}>{postDate(post.published, language)}</time>
+          {post.updated && post.updated.toISOString().slice(0, 10) !== post.published.toISOString().slice(0, 10) && <> · {spa ? 'Actualizado' : 'Updated'} <time datetime={post.updated.toISOString()}>{postDate(post.updated, language)}</time></>}
+        </p>
+        {alternate && <a class="text-link" lang={alternate.language} href={alternate.href}>{spa ? 'Read in English' : 'Leer en español'}</a>}
+        <br /><ActionLink href="/blog/" variant="text">{spa ? 'Volver a la bitácora' : 'Back to the journal'}</ActionLink>
+      </>}
+      {!post && <>
+        <p class="kicker"><MapPin size={14} /> {spa ? 'Taller de Miami' : 'Miami service shop'}</p>
+        <h2>{spa ? 'Visita el taller' : 'Visit the shop'}</h2>
+        <p>{business.street}<br />{business.locality}<br />{spa ? 'Lunes a viernes, 8:30 a. m.–5:30 p. m.' : business.hours}</p>
+        <ActionLink variant="dark" href={isLegal ? `mailto:${business.email}` : `tel:${business.tel}`}>{isLegal ? 'Email Reliable Marine' : business.phone}</ActionLink>
+        {related.length > 0 && <ul>{related.map(({ id, title: text }) => <li><a href={`/${id}/`}>{text}</a></li>)}</ul>}
+        {engine && <ActionLink href="/suzuki-outboard/" variant="text">Compare Suzuki outboards</ActionLink>}
+      </>}
+    </aside>
+  </section>
+  {!isLegal && <ContactBand spanish={spa} />}
+</Layout>
+<style>
+  .engine-specs { border-top: 1px solid var(--line); }
+  .engine-specs div { display: grid; grid-template-columns: minmax(100px,1fr) 1.3fr; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+  .engine-specs dt { font-weight: 800; }
+  .engine-specs dd { margin: 0; color: var(--muted); }
+</style>

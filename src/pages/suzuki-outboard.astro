@@ -1,0 +1,73 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Photo from '../components/Photo.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ContactBand from '../components/ContactBand.astro';
+import EngineLab from '../components/EngineLab.astro';
+
+const engines = (await getCollection('engines')).sort((a, b) => a.data.hp - b.data.hp || a.data.model.localeCompare(b.data.model));
+const families = ['Mid-size', 'Inline 4', 'V6', 'Dual Prop', 'Stealth Line'];
+const idFor = (name: string) => name.toLowerCase().replaceAll(' ', '-');
+const crumbs = [{ label: 'Suzuki outboards' }];
+const description = 'Shop Suzuki four-stroke outboards from 40 to 350 hp with Reliable Marine, an authorized dealer in Miami. Compare models, get availability and ask about installation.';
+const schema = [{
+  '@type': 'ItemList', name: 'Suzuki Outboard Catalog',
+  itemListElement: engines.map(({ id, data }, index) => ({
+    '@type': 'ListItem', position: index + 1, name: `Suzuki ${data.model}`, url: new URL(`/${id}/`, Astro.site).href,
+  })),
+}];
+---
+<Layout title="Suzuki Outboard Motors in Miami" {description} {crumbs} {schema} image="/images/catalog.webp" imageAlt="Suzuki outboard underway in a sunset sea trial">
+  <Hero label="The Suzuki lineup · 40–350 hp" title="Suzuki outboard motors"
+    description="From a shallow-water run to offshore miles. Find the Suzuki that fits your boat, then talk rigging and availability with our Miami shop."
+    image="/images/catalog.webp" imageAlt="Suzuki outboard and wake at sunset" primary={{ label: 'Compare the lineup', href: '#lineup' }}
+    secondary={{ label: 'Explore the 3D engine', href: '#engine-lab' }} />
+  <Breadcrumbs items={crumbs} />
+  <section class="section wrap" id="lineup">
+    <div class="section-head" data-reveal>
+      <div><p class="kicker"><span class="signal"></span> Suzuki Marine · Four-stroke</p><h2 class="section-title">Find your <em>power.</em></h2></div>
+      <p>Have your boat’s make, model, year and transom height handy. We’ll help you compare fit, rigging and propeller options, and confirm current availability.</p>
+    </div>
+    <nav class="family-nav" aria-label="Outboard families">
+      {families.map((family) => <a href={`#${idFor(family)}`}>{family}</a>)}
+    </nav>
+    {families.map((family) => {
+      const models = engines.filter(({ data }) => data.family === family);
+      return <section class="family" id={idFor(family)}>
+        <header><h2>{family}</h2></header>
+        <div class="engine-grid" data-stagger>
+          {models.map(({ data, id }) => <article class="engine-card">
+            <a href={`/${id}/`} data-motion-card>
+              <div class="engine-photo"><Photo src={data.image} alt={data.imageAlt} sizes="(max-width: 700px) 45vw, 22vw" /></div>
+              <div class="engine-card-label"><span class="kicker">{data.hp} HP</span><h3>{data.model}</h3></div>
+            </a>
+          </article>)}
+        </div>
+      </section>;
+    })}
+  </section>
+  <EngineLab catalog />
+  <ContactBand />
+</Layout>
+<style>
+  .family-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
+  .family-nav a { padding: 9px 14px; background: #eeece4; border-radius: var(--radius-sm); font-weight: 800; font-size: .85rem; }
+  .family-nav a:hover { background: var(--orange); }
+  .family { padding-top: 17px; border-top: 1px solid var(--line); }
+  .family + .family { margin-top: clamp(35px, 6vw, 80px); }
+  .family header { margin-bottom: 15px; }
+  .family header h2 { font-size: clamp(38px, 5vw, 74px); text-transform: uppercase; }
+  .engine-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .engine-card { background: #eeece5; overflow: hidden; border-radius: var(--radius-card); }
+  .engine-card a { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+  .engine-photo { aspect-ratio: 1.25; padding: 13px; overflow: hidden; background: radial-gradient(ellipse at top, #fffdf7, #dedfdc); }
+  .engine-photo :global(.photo) { object-fit: contain; }
+  .engine-card a:hover h3, .engine-card a:focus-visible h3 { color: var(--orange-ink); }
+  .engine-card-label { padding: 12px; }
+  .engine-card-label h3 { font-size: clamp(22px, 2.8vw, 43px); line-height: .93; text-transform: uppercase; margin-top: 4px; text-wrap: pretty; }
+  .engine-card-label .kicker { color: var(--orange-ink); }
+  @media (max-width: 1000px) { .engine-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 700px) { .engine-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .family-nav a { padding: 8px 10px; } }
+</style>

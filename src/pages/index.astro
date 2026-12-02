@@ -1,0 +1,143 @@
+---
+import { Anchor, BadgeCheck, PackageCheck, Ship } from '@lucide/astro';
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Photo from '../components/Photo.astro';
+import PostCard from '../components/PostCard.astro';
+import ContactBand from '../components/ContactBand.astro';
+import EngineLab from '../components/EngineLab.astro';
+import ActionLink from '../components/ActionLink.astro';
+import { business, services } from '../lib/site';
+
+const proof = [
+  { Icon: BadgeCheck, label: 'Authorized Suzuki', sub: 'Factory-trained technicians' },
+  { Icon: Anchor, label: 'Dockside service', sub: 'Greater Miami & South Florida' },
+  { Icon: Ship, label: 'On-water sea trials', sub: 'Real-world testing' },
+  { Icon: PackageCheck, label: 'Genuine OEM parts', sub: 'The right fit for your outboard' },
+];
+const featuredIds = ['suzuki-outboard-100-hour-service-miami', 'why-choose-reliable-marine-for-your-next-repower', 'checklist-esencial-antes-de-zarpar-lo-que-no-puedes-dejar-pasar'];
+const articles = await getCollection('posts', ({ data }) => !data.draft && !data.archived && data.published <= new Date());
+const featured = featuredIds.flatMap((id) => articles.filter((entry) => entry.id === id));
+const banners = [
+  { image: '/images/home.webp', alt: 'A Suzuki outboard seen from the stern of a center console', title: 'Shop Suzuki outboards', href: '/suzuki-outboard/', position: '65% center' },
+  { image: '/images/repower.webp', alt: 'Two Suzuki-powered boats out at sunset', title: 'Plan a boat repower', href: '/repowers/', position: '72% 65%' },
+  { image: '/images/repair.webp', alt: 'A Reliable Marine technician working on a Suzuki outboard', title: 'Schedule Suzuki service', href: '/outboard-repair-miami/', position: '64% 43%' },
+];
+const film = { name: 'On the water', poster: '/images/hero-film.webp', webm: '/video/on-the-water.webm', mp4: '/video/on-the-water.mp4' };
+---
+<Layout title="Authorized Suzuki Outboard Dealer in Miami" description="Reliable Marine is Miami’s authorized Suzuki outboard dealer for engine sales, full boat repowers, Suzuki repair and maintenance, dockside service and genuine OEM parts.">
+  <Hero home label="Authorized Suzuki dealer in Miami" title="Power for the water."
+    description="Suzuki outboard sales, repowers and service. Installed in our Miami shop and tested on the water."
+    image="/images/home.webp" imageAlt="A Suzuki-powered center console on an open-water run"
+    primary={{ label: 'Explore Suzuki outboards', href: '/suzuki-outboard/' }}
+    secondary={{ label: 'Explore the 3D engine', href: '#engine-lab' }} reel={{ film, banners }} />
+
+  <div class="proof">
+    <ul class="wrap" aria-label="Reliable Marine capabilities">
+      {proof.map(({ Icon, label, sub }) => <li><Icon size={24} /><span><strong>{label}</strong><small>{sub}</small></span></li>)}
+    </ul>
+  </div>
+
+  <section class="section wrap" id="services">
+    <div class="section-head" data-reveal>
+      <h2 class="section-title">Outboard <em>service.</em></h2>
+      <p>From repowering to routine maintenance, our Miami shop works exclusively on Suzuki outboards.</p>
+    </div>
+    <div class="service-masonry" data-stagger>
+      {services.map(({ label, href, image, alt, description }) => (
+        <a class="service-card" href={href} data-motion-card>
+          <Photo src={image} alt={alt} sizes="(max-width: 700px) 100vw, 55vw" />
+          <div class="service-overlay"></div>
+          <div class="service-caption"><h3>{label}</h3><p>{description}</p></div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <EngineLab />
+
+  <section class="section wrap">
+    <div class="field-grid" data-stagger>
+      <figure class="field-photo" data-photo-reveal>
+        <Photo src="/images/sea-trial.webp" alt="Suzuki outboard driving a center console through its wake on a sea trial" sizes="(max-width: 700px) 100vw, 58vw" />
+        <figcaption><Ship size={15} /> ON THE WATER <span>MIAMI, FL</span></figcaption>
+      </figure>
+      <div class="field-copy">
+        <h2 class="section-title">The <em>sea trial.</em></h2>
+        <p>A repower starts with your hull and how you use it. It ends with a sea trial, where we check the rigging, propeller setup and how the boat runs under load.</p>
+        <ActionLink variant="text" href="/repowers/">How a repower works</ActionLink>
+        <ActionLink variant="text" href={business.instagram}>Follow @reliable.marine</ActionLink>
+      </div>
+    </div>
+  </section>
+
+  {featured.length > 0 && <section class="journal-preview">
+    <div class="section wrap">
+      <div class="section-head" data-reveal>
+        <h2 class="section-title">The <em>logbook.</em></h2>
+        <ActionLink class="journal-link" variant="text" href="/blog/">Read the journal</ActionLink>
+      </div>
+      <div class="post-preview" data-stagger>{featured.map((post) => <PostCard post={post} />)}</div>
+    </div>
+  </section>}
+  <ContactBand />
+</Layout>
+
+<style>
+  .proof { position: relative; background: #102239; color: var(--white); padding-block: 10px 47px; }
+  .proof::after { content: ''; position: absolute; inset: auto 0 0; height: 28px; background: linear-gradient(transparent, var(--paper)); pointer-events: none; }
+  .proof ul { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; margin-block: 0; background: #ffffff07; border: 1px solid #ffffff18; border-radius: var(--radius-stage); overflow: hidden; }
+  .proof li { min-height: 86px; display: flex; align-items: center; gap: 13px; padding: 12px 15px 12px clamp(12px, 2vw, 30px); }
+  .proof li + li { border-left: 1px solid #ffffff18; }
+  .proof svg { color: var(--orange); }
+  .proof strong, .proof small { display: block; line-height: 1.35; }
+  .proof strong { font-size: .88rem; font-weight: 800; }
+  .proof small { margin-top: 4px; color: #b9c9db; font-size: .72rem; }
+  .service-masonry { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 320px 88px 270px; gap: 12px; }
+  .service-card { display: block; isolation: isolate; position: relative; overflow: hidden; color: var(--white); background: var(--panel); border-radius: var(--radius-card); }
+  .service-card :global(.photo) { position: absolute; z-index: -2; inset: 0; }
+  .service-overlay { position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #071523f8, #07152371 37%, transparent 71%), linear-gradient(180deg, #08131f96, transparent 41%); }
+  .service-card:nth-child(1) { grid-area: 1 / 1 / 3 / 2; }
+  .service-card:nth-child(2) { grid-area: 1 / 2 / 2 / 3; }
+  .service-card:nth-child(3) { grid-area: 2 / 2 / 4 / 3; }
+  .service-card:nth-child(4) { grid-area: 3 / 1 / 4 / 2; }
+  .service-card:nth-child(2) :global(.photo) { object-position: 50% 42%; }
+  .service-card:nth-child(3) :global(.photo) { object-position: 56% center; }
+  .service-caption { position: absolute; left: clamp(14px, 2.1vw, 30px); right: 18px; bottom: 19px; }
+  .service-caption h3 { font-size: clamp(34px, 4.2vw, 62px); text-transform: uppercase; text-wrap: pretty; }
+  .service-caption p { color: #dfe8ef; font-size: clamp(.79rem, 1.1vw, .92rem); margin-top: 5px; }
+  .service-card:hover h3, .service-card:focus-visible h3 { color: var(--orange); }
+  .field-grid { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); gap: clamp(30px, 7vw, 105px); align-items: center; }
+  .field-photo { height: clamp(320px, 43vw, 560px); position: relative; background: var(--panel); border-radius: var(--radius-stage); overflow: hidden; }
+  .field-photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; font: 600 .68rem/1.2 var(--mono); padding: 11px 16px; background: var(--navy); color: var(--white); }
+  .field-photo figcaption span { margin-left: auto; }
+  .field-photo figcaption svg { color: var(--orange); }
+  .field-copy > p:not(.kicker) { margin-block: 20px; color: var(--muted); }
+  .field-copy a { display: flex; margin-top: 12px; }
+  .journal-preview { background: linear-gradient(var(--paper), #eeece4 85px); }
+  .journal-link { justify-self: end; }
+  .post-preview { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+
+  @media (max-width: 1000px) {
+    .proof li { min-height: 80px; gap: 8px; }
+    .proof li svg { width: 20px; }
+    .service-masonry { grid-template-rows: 250px 62px 205px; }
+  }
+  @media (max-width: 700px) {
+    .proof ul { grid-template-columns: repeat(2, 1fr); }
+    .proof li { min-height: 72px; padding-inline: var(--gutter) 8px; border-bottom: 1px solid #ffffff20; }
+    .proof li:nth-child(odd) { border-left: 0; }
+    .proof li:nth-child(n + 3) { border-bottom: 0; }
+    .proof strong { font-size: .77rem; }
+    .proof small { font-size: .64rem; }
+    .service-masonry { display: grid; grid-template-columns: 1fr; grid-template-rows: none; gap: 9px; }
+    .service-card:nth-child(n) { grid-area: auto; min-height: 205px; }
+    .service-card:first-child { min-height: 290px; }
+    .service-caption { bottom: 13px; }
+    .field-grid { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 25px; }
+    .field-photo { height: clamp(215px, 72vw, 360px); }
+    .post-preview { grid-template-columns: 1fr; }
+    .journal-link { justify-self: start; }
+  }
+</style>
