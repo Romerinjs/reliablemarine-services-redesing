@@ -1,0 +1,68 @@
+---
+import Photo from './Photo.astro';
+import ActionLink from './ActionLink.astro';
+
+interface Banner {
+  image: string;
+  alt: string;
+  title: string;
+  href: string;
+  position?: string;
+}
+interface Props {
+  banners: Banner[];
+  film: { poster: string; name: string; webm: string; mp4: string; position?: string };
+}
+const { banners, film } = Astro.props;
+const filmPosition = film.position ?? '68% center';
+---
+<div class="hero-reel" data-hero-reel>
+  <div class="reel-frames" data-reel-frames aria-hidden="true">
+    <div class="reel-frame" data-reel-frame style={`--film-position:${filmPosition}`}>
+      <Photo src={film.poster} alt="" eager position={filmPosition} />
+      <video data-hero-video muted playsinline preload="none" aria-hidden="true">
+        <source type="video/webm" data-src={film.webm} />
+        <source type="video/mp4" data-src={film.mp4} />
+      </video>
+    </div>
+    {banners.map(({ image, alt, position }) => (
+      <div class="reel-frame" data-reel-frame><Photo src={image} alt={alt} {position} /></div>
+    ))}
+  </div>
+  <div class="reel-dock" data-reel-dock hidden>
+    <div class="reel-titles">
+      <p data-reel-title>{film.name}</p>
+      {banners.map(({ title, href }) => <p data-reel-title hidden><ActionLink href={href} variant="text">{title}</ActionLink></p>)}
+    </div>
+    <div class="reel-choices" role="group" aria-label="Featured media">
+      {[film.name, ...banners.map(({ title }) => title)].map((title, index) => (
+        <button type="button" aria-label={index === 0 ? 'Replay the opening video' : `Show ${title}`} aria-pressed={index === 0 ? 'true' : 'false'} data-reel-choice={index}></button>
+      ))}
+    </div>
+  </div>
+</div>
+<script>
+  import { initHeroReel } from '../scripts/hero-reel';
+  document.querySelectorAll<HTMLElement>('[data-hero-reel]').forEach(initHeroReel);
+</script>
+<style>
+  .hero-reel { position: absolute; inset: 0; pointer-events: none; }
+  .reel-frames { position: absolute; z-index: -2; inset: -6% 0 -5%; overflow: hidden; background: var(--navy); }
+  .reel-frame { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+  .reel-frame:first-child { opacity: 1; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--film-position); opacity: 0; }
+  .reel-dock { position: absolute; z-index: 2; bottom: clamp(20px, 3.8vw, 54px); right: var(--gutter); display: grid; gap: 1px; justify-items: end; pointer-events: auto; }
+  .reel-titles { width: fit-content; text-align: right; font-size: .89rem; font-weight: 800; padding-right: 9px; }
+  .reel-titles a { border-color: #ffdbab99; }
+  .reel-titles a:hover { color: #ffba70; }
+  .reel-choices { display: flex; border: 1px solid #d6eaff40; border-radius: 100px; padding: 0 6px; background: #09172568; backdrop-filter: blur(12px); box-shadow: inset 0 1px 1px #e9f7ff30; }
+  .reel-choices button { display: grid; place-items: center; width: 33px; height: 38px; padding: 0; background: none; border: 0; border-radius: 50%; color: #f5f8ff; }
+  .reel-choices button::after { content: ''; width: 6px; height: 6px; border-radius: 100px; background: currentColor; opacity: .6; transition: width .35s, opacity .35s, color .35s; }
+  .reel-choices button[aria-pressed="true"]::after { width: 16px; opacity: 1; color: var(--orange); }
+  @media (max-width: 700px) {
+    .reel-frames { inset: -6% 0 -4%; }
+    .reel-dock { bottom: 19px; right: var(--gutter); align-items: center; grid-auto-flow: column; gap: 7px; }
+    .reel-titles { font-size: .78rem; }
+    .reel-choices button { width: 29px; height: 36px; }
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+interface Props { lines: string[]; class?: string }
+const { lines, class: className } = Astro.props;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+---
+<h2 class:list={['motion-headline', className]} aria-label={lines.join(' ')}>
+  {lines.map((line) => <span class="motion-line" aria-hidden="true">
+    {line.split(' ').map((word, index) => <>{index > 0 && ' '}<span class="motion-word">
+      {Array.from(graphemes.segment(word), ({ segment }) => <span data-wave-letter>{segment}</span>)}
+    </span></>)}
+  </span>)}
+</h2>
+<style>
+  .motion-line { display: block; }
+  .motion-word { white-space: nowrap; display: inline-block; }
+  [data-wave-letter] { display: inline-block; transform-origin: 50% 82%; }
+</style>

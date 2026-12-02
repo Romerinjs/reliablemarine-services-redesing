@@ -1,0 +1,41 @@
+---
+import { ArrowDown } from '@lucide/astro';
+import Photo from './Photo.astro';
+import ActionLink from './ActionLink.astro';
+import HeroReel from './HeroReel.astro';
+import type { ComponentProps } from 'astro/types';
+
+interface Props {
+  label: string;
+  title: string;
+  description?: string;
+  image: string;
+  imageAlt: string;
+  position?: string;
+  primary?: { label: string; href: string };
+  secondary?: { label: string; href: string };
+  home?: boolean;
+  product?: boolean;
+  editorial?: boolean;
+  reel?: ComponentProps<typeof HeroReel>;
+}
+const { label, title, description, image, imageAlt, position, primary, secondary, home, product, editorial, reel } = Astro.props;
+---
+<section class:list={['hero', { 'hero-home': home, 'hero-product': product, 'hero-editorial': editorial }]}>
+  {reel?.banners.length ? <HeroReel {...reel} /> : <div class="hero-visual" data-hero-image aria-hidden={imageAlt ? undefined : 'true'}>
+    <Photo src={image} alt={imageAlt} position={position} eager />
+  </div>}
+  <div class="hero-shade"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="kicker" data-intro>{label}</p>
+      <h1>{home ? <><span class="hero-line"><span data-intro>Power for</span></span>{' '}<span class="hero-line"><em data-intro>the water.</em></span></> : <span data-intro>{title}</span>}</h1>
+      {description && <p class="hero-deck" data-intro>{description}</p>}
+      {(primary || secondary) && <div class="hero-actions" data-intro>
+        {primary && <ActionLink href={primary.href}>{primary.label}</ActionLink>}
+        {secondary && <ActionLink href={secondary.href} variant="outline">{secondary.label}</ActionLink>}
+      </div>}
+    </div>
+  </div>
+  {home && <a href="#services" class="hero-scroll" aria-label="Scroll to marine services"><ArrowDown size={17} /></a>}
+</section>
