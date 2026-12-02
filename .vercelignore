@@ -1,0 +1,10 @@
+.agents/
+skills/
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+.netrc
+.npmrc
+propuesta-rediseno-reliable-marine.pdf
