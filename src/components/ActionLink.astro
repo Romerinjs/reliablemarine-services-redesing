@@ -1,0 +1,11 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  variant?: 'primary' | 'outline' | 'dark' | 'text';
+  class?: string;
+}
+const { href, variant = 'primary', class: className, ...attributes } = Astro.props;
+---
+<a {...attributes} href={href} class:list={[variant === 'text' ? 'text-link' : `button button-${variant}`, className]}><slot /></a>

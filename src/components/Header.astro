@@ -1,0 +1,100 @@
+---
+import { Menu, X } from '@lucide/astro';
+import ActionLink from './ActionLink.astro';
+import Brand from './Brand.astro';
+import { navigation } from '../lib/site';
+
+const path = Astro.url.pathname;
+const servicePaths = ['/outboard-repair-miami/', '/maintenance/', '/diagnosis/', '/parts/'];
+---
+<header class="site-header" data-header>
+  <div class="wrap header-main" data-glass>
+    <span class="header-lens" aria-hidden="true"></span>
+    <Brand />
+    <button class="menu-trigger" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu" data-menu>
+      <Menu class="menu-open" size={24} /><X class="menu-close" size={24} />
+    </button>
+    <nav id="site-nav" aria-label="Main navigation">
+      {navigation.map(({ label, href }) => (
+        <a href={href} aria-current={path === href ? 'page' : undefined} class:list={[{ active: path === href || (label === 'Service' && servicePaths.includes(path)) }]}>{label}</a>
+      ))}
+      <ActionLink class="menu-cta" href="/contact-us/">Get a quote</ActionLink>
+    </nav>
+    <ActionLink class="header-cta" href="/contact-us/">Get a quote</ActionLink>
+  </div>
+</header>
+<script>
+  import { gsap } from 'gsap';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-menu]');
+  const header = document.querySelector('[data-header]');
+  const glass = header?.querySelector<HTMLElement>('[data-glass]');
+  const lens = header?.querySelector<HTMLElement>('.header-lens');
+  const links = document.querySelectorAll('#site-nav a');
+  let syncLens = () => {};
+  if (header && glass && lens) {
+    const fade = gsap.quickTo(lens, 'opacity', { duration: .48, ease: 'power2.out' });
+    const glow = { x: 50 };
+    const sheen = gsap.quickTo(glow, 'x', { duration: .55, ease: 'power3.out', onUpdate: () => lens.style.setProperty('--sheen-x', `${glow.x}%`) });
+    const strength = () => {
+      const t = gsap.utils.clamp(0, 1, (window.scrollY - 10) / 132);
+      return header.hasAttribute('data-open') ? 1 : t * t * (3 - 2 * t);
+    };
+    syncLens = () => fade(strength());
+    gsap.set(lens, { opacity: strength() });
+    addEventListener('scroll', syncLens, { passive: true });
+    glass.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch' || lens.style.opacity === '0') return;
+      const { left, width } = glass.getBoundingClientRect();
+      sheen(gsap.utils.clamp(0, 100, (event.clientX - left) / width * 100));
+    });
+    glass.addEventListener('pointerleave', () => sheen(50));
+  }
+  if (button && header && links.length) {
+    const menu = button;
+    const update = (open: boolean, animate = true) => {
+      gsap.killTweensOf(links);
+      header.toggleAttribute('data-open', open);
+      syncLens();
+      menu.setAttribute('aria-expanded', String(open));
+      menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      gsap.set(links, { clearProps: 'opacity,transform' });
+      if (open && animate) gsap.from(links, { y: -8, opacity: 0, ease: 'power2.out', duration: .36, stagger: .045, clearProps: 'opacity,transform' });
+    };
+    menu.addEventListener('click', () => update(menu.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && header.hasAttribute('data-open')) {
+        update(false);
+        menu.focus();
+      }
+    });
+    matchMedia('(min-width: 881px)').addEventListener('change', () => update(false, false));
+  }
+</script>
+<style>
+  .header-lens {
+    --sheen-x: 50%;
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    border: 1px solid #daefff45;
+    background: radial-gradient(ellipse 48% 170% at var(--sheen-x) -30%, #c3e5ff38, transparent 71%),
+      linear-gradient(180deg, #b2d6f228 0%, #55758c15 22%, transparent 50%, #bedef31d 100%), #102638ab;
+    backdrop-filter: blur(26px) saturate(145%);
+    box-shadow: inset 0 1px 1px #fafcff8a, inset 0 4px 9px -5px #eef8ff9e,
+      inset 1px -1px 2px #c1e5ff65, inset 0 -7px 15px -10px #9ccaffb0,
+      0 12px 36px #07182b35, 0 3px 9px #03102224;
+    pointer-events: none;
+  }
+  .header-lens::after {
+    content: ''; position: absolute; inset: 1px;
+    border-radius: inherit; background: radial-gradient(ellipse 31% 90% at var(--sheen-x) -27%, #f4faff42, transparent 75%);
+    pointer-events: none;
+  }
+  [data-open] .header-lens { background-color: #0e2335e8; }
+  @supports not (backdrop-filter: blur(1px)) {
+    .header-lens { background-color: #122b40ee; }
+  }
+</style>

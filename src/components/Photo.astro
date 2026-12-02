@@ -1,0 +1,16 @@
+---
+import { imageSize } from '../lib/image-size';
+interface Props {
+  src: string; alt: string; eager?: boolean; sizes?: string; position?: string; class?: string;
+}
+const { src, alt, eager = false, sizes = '100vw', position, class: className } = Astro.props;
+const small = src.replace(/\.webp$/, '-small.webp');
+const original = await imageSize(src);
+if (!original) throw new Error(`Image file is missing from public/: ${src}`);
+const reduced = small !== src ? await imageSize(small) : undefined;
+const srcset = reduced && reduced.width < original.width ? `${small} ${reduced.width}w, ${src} ${original.width}w` : undefined;
+---
+<img class:list={['photo', className]} src={src} srcset={srcset} sizes={srcset ? sizes : undefined} alt={alt}
+  width={original.width} height={original.height}
+  style={position && `object-position:${position}`} loading={eager ? 'eager' : 'lazy'} decoding="async"
+  fetchpriority={eager ? 'high' : undefined} />

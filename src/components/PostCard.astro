@@ -1,0 +1,29 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Photo from './Photo.astro';
+import { postDate } from '../lib/site';
+interface Props { post: CollectionEntry<'posts'>; featured?: boolean }
+const { post, featured = false } = Astro.props;
+const { title, description, image, imageAlt, published, category, language } = post.data;
+---
+<article class:list={['post-card', { 'post-featured': featured }]} lang={language}>
+  <a href={`/${post.id}/`} data-motion-card>
+    <div class="post-image"><Photo src={image} alt={imageAlt} sizes={featured ? '(max-width: 700px) 100vw, 50vw' : '(max-width: 700px) 100vw, 33vw'} /></div>
+    <div class="post-info">
+      <p class="kicker">{category} <span>·</span> <time datetime={published.toISOString()}>{postDate(published, language)}</time> <span>{language.toUpperCase()}</span></p>
+      <h3>{title}</h3>
+      {featured && <p class="post-summary">{description}</p>}
+    </div>
+  </a>
+</article>
+<style is:global>
+  .post-card { background: var(--white); border: 1px solid var(--line); min-width: 0; border-radius: var(--radius-card); overflow: clip; }
+  .post-card a { display: flex; flex-direction: column; height: 100%; }
+  .post-card a:hover h3, .post-card a:focus-visible h3 { color: var(--orange-ink); }
+  .post-image { aspect-ratio: 16 / 9; overflow: hidden; background: var(--panel); }
+  .post-info { padding: 18px 20px 21px; }
+  .post-info .kicker { gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: .61rem; }
+  .post-info .kicker span:last-child { color: var(--orange-ink); }
+  .post-info h3 { font-size: clamp(25px, 3.1vw, 43px); line-height: .99; text-wrap: pretty; margin-block: 9px 4px; }
+  .post-summary { color: var(--muted); margin-top: 10px; font-size: .91rem; }
+</style>

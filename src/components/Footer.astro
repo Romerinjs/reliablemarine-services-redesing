@@ -1,0 +1,35 @@
+---
+import { Camera, MapPin, Phone, Rss } from '@lucide/astro';
+import Brand from './Brand.astro';
+import { business, locations, navigation } from '../lib/site';
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-main">
+      <div class="footer-profile">
+        <Brand />
+        <p>Authorized Suzuki outboard sales, repowers and service in Miami, Florida.</p>
+        <div class="socials">
+          <a href={business.instagram} aria-label="Reliable Marine on Instagram"><Camera size={17} /></a>
+          <a href="/rss.xml" aria-label="Journal RSS feed"><Rss size={17} /></a>
+        </div>
+      </div>
+      <div><h2>Explore</h2><ul>{navigation.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}</ul></div>
+      <div><h2>Areas we serve</h2><ul>{locations.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}<li><a lang="es" href="/mecanico-fuera-de-borda-miami/">Servicio en español</a></li></ul></div>
+      <div class="footer-contact">
+        <h2>Visit the shop</h2>
+        <address>
+          <a href={business.directions}><MapPin size={14} /><span>{business.street}<br />{business.locality}</span></a>
+          <a href={`tel:${business.tel}`}><Phone size={14} /> {business.phone}</a>
+          <a href={`mailto:${business.email}`}>{business.email}</a>
+        </address>
+        <p class="footer-hours">{business.hours}</p>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>© {new Date().getUTCFullYear()} Reliable Marine LLC.</span>
+      <a href="/privacy-policy/">Privacy policy</a>
+      <a href={business.instagram}>@reliable.marine</a>
+    </div>
+  </div>
+</footer>
