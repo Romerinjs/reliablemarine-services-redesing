@@ -1,0 +1,114 @@
+---
+import { ArrowLeft, Plus } from '@lucide/astro';
+import ActionLink from './ActionLink.astro';
+import { hotspots } from '../lib/engine-hotspots';
+import '../../vendor/anatomy/iso.css';
+import { TURN_CSS } from '../../vendor/anatomy/turn.mjs';
+interface Props { catalog?: boolean }
+const { catalog = false } = Astro.props;
+
+---
+<section class="section dark engine-lab" id="engine-lab" data-engine-lab aria-labelledby="lab-title">
+  <style is:inline set:html={TURN_CSS}></style>
+  <div class="wrap lab-layout">
+    <div class="lab-copy" data-reveal>
+      <h2 class="section-title" id="lab-title">Under the <em>cowling.</em></h2>
+      <p class="lab-intro">Rotate a four-stroke outboard and select a point on the model to see what our technicians work on.</p>
+      <ActionLink variant="text" href={catalog ? '/repowers/' : '/suzuki-outboard/'}>{catalog ? 'Explore repower services' : 'See the Suzuki lineup'}</ActionLink>
+    </div>
+    <figure class="lab-figure">
+      <div class="lab-stage" data-engine-stage role="group" aria-label="Interactive 3D outboard model" aria-describedby="engine-gesture">
+          <div class="lab-art iso iso-turn" data-engine-art></div>
+          <img class="lab-poster" src="/engine-model.svg" width="466" height="460" loading="lazy" decoding="async" alt="Isometric illustration of a four-stroke outboard on a test stand" draggable="false" />
+          <div class="engine-points" data-engine-controls hidden role="group" aria-label="Parts of the outboard">
+            {hotspots.map(({ id, title, description }) => (
+              <button class="engine-mark" type="button" data-engine-view={id} aria-label={title} aria-pressed="false">
+                <span class="engine-pin"><Plus size={14} aria-hidden="true" /></span>
+                <span class="engine-tip" aria-hidden="true"><strong>{title}</strong><span>{description}</span></span>
+              </button>
+            ))}
+          </div>
+          <button class="engine-back" type="button" data-engine-reset hidden aria-label="Back to the whole outboard"><ArrowLeft size={19} /></button>
+      </div>
+      <figcaption class="lab-readout">
+        <p id="engine-gesture">Drag to rotate. Select a point for a closer look.</p>
+        <span class="visually-hidden" data-engine-announcement role="status"></span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<script>
+  for (const lab of document.querySelectorAll<HTMLElement>('[data-engine-lab]')) {
+    const stage = lab.querySelector('[data-engine-stage]');
+    if (!stage) continue;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1)?.isIntersecting) return;
+      observer.disconnect();
+      import('../scripts/engine-lab').then(({ activate }) => activate(lab)).catch((error) => {
+        lab.querySelector('[data-engine-art]')?.replaceChildren();
+        lab.setAttribute('data-failed', '');
+        console.warn('The interactive outboard could not load.', error);
+      });
+    }, { rootMargin: '220px' });
+    observer.observe(stage);
+  }
+</script>
+<style>
+  .engine-lab { position: relative; isolation: isolate; background: radial-gradient(ellipse at 77% 43%, #1b354a, var(--navy) 62%); }
+  .engine-lab::before, .engine-lab::after { content: ''; position: absolute; z-index: -1; inset-inline: 0; height: clamp(19px, 3.3vw, 46px); pointer-events: none; }
+  .engine-lab::before { top: 0; background: linear-gradient(var(--paper), transparent); }
+  .engine-lab::after { bottom: 0; background: linear-gradient(transparent, var(--paper)); }
+  .lab-layout { display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.35fr); align-items: center; gap: clamp(24px, 4vw, 72px); }
+  .lab-copy h2 { font-size: clamp(60px, 7vw, 114px); }
+  .lab-intro { color: #bdcbd8; max-width: 39ch; margin-block: 22px; }
+  .lab-figure { min-width: 0; }
+  .lab-stage { background: radial-gradient(ellipse at 50% 46%, #385d70 0%, #203b50 39%, #102235 78%); height: clamp(340px, 42vw, 610px); position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-stage); box-shadow: inset 0 1px 1px #d4f3ff30, 0 24px 50px #020d2030; }
+  .lab-stage[data-ready] { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+  .lab-stage[data-dragging] { cursor: grabbing; }
+  .lab-stage:focus-visible { outline-offset: -3px; }
+  .lab-stage::before { content: ''; inset: 73% 14% 8%; position: absolute; pointer-events: none; background: radial-gradient(ellipse at center, #07131fa6, transparent 69%); }
+  .lab-art, .lab-poster { width: 100%; height: 100%; position: absolute; inset: 0; }
+  .lab-art { pointer-events: none; }
+  .lab-art :global(:is(canvas, svg)) { will-change: transform; transform-origin: center; }
+  .lab-poster { object-fit: contain; }
+  .lab-stage :global(svg.iso-live) { width: 100%; height: 100%; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .engine-points { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+  .engine-mark {
+    --pin-size: 42px; position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; pointer-events: auto;
+    width: var(--pin-size); height: var(--pin-size); margin: calc(var(--pin-size) / -2) 0 0 calc(var(--pin-size) / -2);
+    padding: 0; border: 0; border-radius: 50%; color: var(--white); background: transparent;
+  }
+  .engine-pin { display: grid; place-items: center; border-radius: 100%; width: 24px; height: 24px; color: #1b2631; background: #ffba73; border: 1px solid #fff2d6; box-shadow: 0 0 0 5px #ffb66828, 0 5px 14px #020c19ac; transition: background .28s, box-shadow .28s, transform .28s; }
+  .engine-mark:hover .engine-pin, .engine-mark:focus-visible .engine-pin { background: #ffe5bd; transform: scale(1.12); }
+  .engine-mark[aria-pressed="true"] .engine-pin { background: #fff2dc; box-shadow: 0 0 0 5px #ffd69a42, 0 4px 14px #020c19a7; }
+  .engine-tip {
+    position: absolute; left: calc(100% - 2px); top: 50%; transform: translate(5px,-50%);
+    display: block; width: max-content; max-width: 200px; pointer-events: none; border-radius: var(--radius-sm);
+    border: 1px solid #c7deed54; box-shadow: inset 0 1px 1px #f0f8ff34, 0 8px 24px #020d20ad; background: #081928ef;
+    padding: 5px 9px; color: var(--white); font-size: .76rem; line-height: 1.35; text-align: left; opacity: 0; transition: opacity .43s, transform .43s;
+  }
+  .engine-mark[data-left] .engine-tip { left: auto; right: calc(100% - 2px); transform: translate(-5px,-50%); }
+  .engine-mark[data-label] .engine-tip, .engine-mark:not([aria-pressed="true"]):focus-visible .engine-tip { opacity: 1; transform: translate(0,-50%); }
+  @media (hover: hover) { .engine-mark:not([aria-pressed="true"]):hover .engine-tip { opacity: 1; transform: translate(0,-50%); } }
+  .engine-tip > span { display: none; margin-top: 4px; font-size: .7rem; color: #e0e9ee; }
+  .engine-mark[aria-pressed="true"] .engine-tip > span { display: block; }
+  .engine-back {
+    position: absolute; z-index: 3; top: 13px; left: 13px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+    color: var(--white); background: #102638ba; border: 1px solid #e1f3ff5c; border-radius: 50%;
+    backdrop-filter: blur(10px); box-shadow: inset 0 1px 1px #ffffff45; transition: background .25s, transform .25s;
+  }
+  .engine-back:hover { background: #36566e; transform: translateX(-2px); }
+  .lab-readout { padding-top: 13px; color: #c0cdde; font-size: .85rem; }
+  @media (max-width: 1000px) { .lab-stage { height: 365px; } }
+  @media (max-width: 830px) {
+    .lab-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+    .lab-copy h2 { font-size: clamp(57px, 11vw, 91px); }
+    .lab-copy h2 br { display: none; }
+    .lab-intro { max-width: 54ch; margin-block: 15px; }
+  }
+  @media (max-width: 485px) {
+    .lab-stage { height: clamp(275px, 90vw, 397px); }
+    .engine-tip { max-width: clamp(101px, 33vw, 155px); padding: 5px 7px; }
+    .engine-tip > span { font-size: .67rem; }
+  }
+</style>
